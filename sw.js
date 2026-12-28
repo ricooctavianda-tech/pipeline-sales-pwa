@@ -3,7 +3,7 @@
    dengan fallback ke cache (offline). Request ke Apps Script /exec
    TIDAK di-cache (selalu lewat jaringan). */
 
-const CACHE = "pipeline-sales-v1";
+const CACHE = "pipeline-sales-v2";
 
 const ASSETS = [
   "./",
@@ -47,8 +47,8 @@ self.addEventListener("fetch", (e) => {
   if (url.hostname.includes("script.google") || url.pathname.endsWith("/exec")) return;
 
   e.respondWith(
-    caches.match(req).then((cached) => {
-      const network = fetch(req)
+    caches.match(req).then((cached) =>
+      fetch(req)
         .then((res) => {
           if (res && res.status === 200 && res.type === "basic") {
             const clone = res.clone();
@@ -56,8 +56,7 @@ self.addEventListener("fetch", (e) => {
           }
           return res;
         })
-        .catch(() => cached);
-      return cached || network;
-    })
+        .catch(() => cached)
+    )
   );
 });
