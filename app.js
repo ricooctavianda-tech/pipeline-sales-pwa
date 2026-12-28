@@ -1,0 +1,558 @@
+/* =====================================================================
+   Pipeline Sales — University Sector  (PWA)
+   Logika aplikasi: auth, data, render, form.
+   ===================================================================== */
+
+"use strict";
+
+/* ---------------- state ---------------- */
+let session = null;             // { email, name, picture }
+let pipelines = [];             // data mentah dari backend / demo
+let state = { q: "", stage: "", bd: "" };
+let editingId = null;           // ID yang sedang diedit (null = tambah baru)
+
+/* ---------------- metadata field ---------------- */
+const FIELD_META = [
+  { key: "Nama BD",          type: "select",   options: () => CONFIG.BD_OPTIONS,   required: true,  placeholder: "Pilih Nama BD" },
+  { key: "Nama GH",          type: "select",   options: () => CONFIG.GH_OPTIONS,   required: false, placeholder: "Pilih Nama GH" },
+  { key: "Nama VP",          type: "select",   options: () => CONFIG.VP_OPTIONS,   required: false, placeholder: "Pilih Nama VP" },
+  { key: "Nama Universitas", type: "combobox", required: true,  placeholder: "Ketik / pilih universitas" },
+  { key: "Stage",            type: "select",   options: () => CONFIG.STAGES,       required: true,  placeholder: "Pilih Stage" },
+  { key: "Mitra",            type: "select",   options: () => CONFIG.PARTNER_OPTIONS, required: false, placeholder: "Pilih Mitra" },
+  { key: "Go to Market",     type: "textarea", required: false, placeholder: "Strategi go-to-market…", rows: 2 },
+  { key: "Client PIC",       type: "text",     required: false, placeholder: "Nama PIC di klien" },
+  { key: "Target Peserta",   type: "text",     required: false, placeholder: "cth: 400" },
+  { key: "Last Update",      type: "textarea", required: false, placeholder: "Update terakhir…", rows: 2 },
+  { key: "Next Step",        type: "textarea", required: false, placeholder: "Langkah berikutnya…", rows: 2 },
+  { key: "Notes",            type: "textarea", required: false, placeholder: "Catatan…", rows: 2 },
+];
+
+const STAGE_COLORS = {
+  Pitching:  "#2563eb",
+  Meeting:   "#d97706",
+  Nego:      "#7c3aed",
+  Agreement: "#0d9488",
+  Live:      "#16a34a",
+};
+
+/* ---------------- helpers ---------------- */
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => Array.from(document.querySelectorAll(s));
+
+function esc(s) {
+  return String(s == null ? "" : s)
+    .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+}
+
+function short(s, n) {
+  s = String(s == null ? "" : s);
+  n = n || 120;
+  return s.length > n ? s.slice(0, n) + "…" : s;
+}
+
+function fmtDate(s) {
+  if (!s) return "";
+  s = String(s);
+  const m = s.match(/^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2})/);
+  if (m) return m[1] + " " + m[2];
+  return s;
+}
+
+function isDemoMode() { return !CONFIG.GOOGLE_CLIENT_ID; }
+function isConfigured() { return !!CONFIG.SCRIPT_URL; }
+
+/* safe storage (works on file:// & private browsing) */
+const store = {
+  get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} },
+  remove(k) { try { localStorage.removeItem(k); } catch (e) {} },
+};
+
+/* ---------------- toast & loading ---------------- */
+let toastTimer = null;
+function showToast(msg, type) {
+  const t = $("#toast");
+  t.textContent = msg;
+  t.className = "toast show " + (type || "info");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.className = "toast"; }, 3200);
+}
+function showLoading(on) { $("#loadingOverlay").classList.toggle("show", on); }
+
+/* ---------------- session ---------------- */
+function loadSession() {
+  const raw = store.get("pipeline_session");
+  if (raw) { try { session = JSON.parse(raw); } catch (e) { session = null; } }
+}
+function saveSession() { store.set("pipeline_session", JSON.stringify(session)); }
+
+/* ---------------- demo data ---------------- */
+const DEMO_SEED = [
+  { ID: "d-1001", "Nama BD": "Rico Dwi Octavianda", "Nama GH": "Rico", "Nama VP": "Odi",
+    "Nama Universitas": "Universitas Indonesia", Stage: "Agreement", Mitra: "Jatis Internal",
+    "Go to Market": "Kerjasama LMS untuk fakultas teknik", "Client PIC": "Bu Ratna (Kepala Unit TIK)",
+    "Target Peserta": "5000", "Last Update": "Sudah kirim proposal final + demo lanjutan",
+    "Next Step": "Tanda tangan kontrak minggu depan", Notes: "Top 30, prioritas tinggi",
+    "Created At": "2026-12-01T09:00:00", "Updated At": "2026-12-20T15:30:00", "Updated By": "demo@jatis.com" },
+  { ID: "d-1002", "Nama BD": "Budi Santoso", "Nama GH": "Adi Nugroho", "Nama VP": "Hendra Wijaya",
+    "Nama Universitas": "Universitas Gadjah Mada", Stage: "Pitching", Mitra: "PT. Mitra Edukasi",
+    "Go to Market": "Program sertifikasi digital bersama", "Client PIC": "Pak Andi (Direktur Kemahasiswaan)",
+    "Target Peserta": "3000", "Last Update": "Presentasi awal ke dekanat",
+    "Next Step": "Kirim proposal dalam 3 hari", Notes: "",
+    "Created At": "2026-12-03T10:00:00", "Updated At": "2026-12-18T11:00:00", "Updated By": "demo@jatis.com" },
+  { ID: "d-1003", "Nama BD": "Siti Rahayu", "Nama GH": "Rina Kartika", "Nama VP": "Maya Sari",
+    "Nama Universitas": "Institut Teknologi Bandung", Stage: "Live", Mitra: "Jatis Internal",
+    "Go to Market": "Implementasi mobile payment kampus", "Client PIC": "Bu Dewi (CIO)",
+    "Target Peserta": "12000", "Last Update": "Go-live tahap 1 sukses",
+    "Next Step": "Monitoring + rencana go-live tahap 2", Notes: "Kontrak 2 tahun",
+    "Created At": "2026-11-10T08:30:00", "Updated At": "2026-12-22T16:00:00", "Updated By": "demo@jatis.com" },
+  { ID: "d-1004", "Nama BD": "Andi Pratama", "Nama GH": "Rico", "Nama VP": "Odi",
+    "Nama Universitas": "Universitas Brawijaya", Stage: "Meeting", Mitra: "Partner LMS",
+    "Go to Market": "Pilot LMS 3 fakultas", "Client PIC": "Pak Budi (Warek III)",
+    "Target Peserta": "2500", "Last Update": "Meeting lanjutan dengan tim IT",
+    "Next Step": "Siapkan demo teknis", Notes: "",
+    "Created At": "2026-12-08T13:00:00", "Updated At": "2026-12-21T09:20:00", "Updated By": "demo@jatis.com" },
+  { ID: "d-1005", "Nama BD": "Rico Dwi Octavianda", "Nama GH": "Rico", "Nama VP": "Odi",
+    "Nama Universitas": "Universitas Airlangga", Stage: "Nego", Mitra: "Vendor Konten",
+    "Go to Market": "Paket learning management + konten", "Client PIC": "Bu Sari (Ka. Subdit Akademik)",
+    "Target Peserta": "7000", "Last Update": "Nego harga tahap akhir",
+    "Next Step": "Finalisasi pricing & legal", Notes: "Sensitive: kompetitor ikut bidding",
+    "Created At": "2026-12-05T14:00:00", "Updated At": "2026-12-23T10:00:00", "Updated By": "demo@jatis.com" },
+  { ID: "d-1006", "Nama BD": "Budi Santoso", "Nama GH": "Adi Nugroho", "Nama VP": "Hendra Wijaya",
+    "Nama Universitas": "Universitas Diponegoro", Stage: "Meeting", Mitra: "Jatis Internal",
+    "Go to Market": "Transformasi digital layanan mahasiswa", "Client PIC": "Pak Eko (Sekretaris Univ.)",
+    "Target Peserta": "8000", "Last Update": "Kunjungan site + discovery",
+    "Next Step": "Buat POC kecil", Notes: "",
+    "Created At": "2026-12-12T11:00:00", "Updated At": "2026-12-19T13:40:00", "Updated By": "demo@jatis.com" },
+];
+
+function getDemoData() {
+  let d = null;
+  try { d = JSON.parse(store.get("pipeline_demo")); } catch (e) {}
+  if (!d || !Array.isArray(d)) { d = JSON.parse(JSON.stringify(DEMO_SEED)); saveDemo(d); }
+  return d;
+}
+function saveDemo(d) { store.set("pipeline_demo", JSON.stringify(d)); }
+
+function demoAdd(values) {
+  const d = getDemoData();
+  const now = new Date().toISOString();
+  const id = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : "id-" + Date.now();
+  const row = { ID: id, "Created At": now, "Updated At": now, "Updated By": session ? session.email : "" };
+  Object.assign(row, values);
+  d.push(row);
+  saveDemo(d);
+  return { ok: true, id: id };
+}
+function demoUpdate(id, values) {
+  const d = getDemoData();
+  const idx = d.findIndex((r) => String(r.ID) === String(id));
+  if (idx === -1) return { ok: false, error: "Pipeline tidak ditemukan" };
+  Object.assign(d[idx], values, { "Updated At": new Date().toISOString(), "Updated By": session ? session.email : "" });
+  saveDemo(d);
+  return { ok: true };
+}
+function demoDelete(id) {
+  saveDemo(getDemoData().filter((r) => String(r.ID) !== String(id)));
+  return { ok: true };
+}
+
+/* ---------------- API ---------------- */
+function apiUrl(action) {
+  const sep = CONFIG.SCRIPT_URL.indexOf("?") >= 0 ? "&" : "?";
+  return CONFIG.SCRIPT_URL + sep + "action=" + encodeURIComponent(action);
+}
+async function apiGet(action) {
+  const r = await fetch(apiUrl(action), { method: "GET" });
+  return r.json();
+}
+async function apiPost(payload) {
+  const body = Object.assign({}, payload);
+  if (session && session.email) body.user = session.email;
+  const r = await fetch(CONFIG.SCRIPT_URL, {
+    method: "POST",
+    headers: { "Content-Type": "text/plain;charset=UTF-8" },
+    body: JSON.stringify(body),
+  });
+  return r.json();
+}
+
+/* ---------------- init ---------------- */
+document.addEventListener("DOMContentLoaded", init);
+
+function init() {
+  loadSession();
+  $("#univList").innerHTML = CONFIG.UNIVERSITAS_OPTIONS.map((u) => `<option value="${esc(u)}">`).join("");
+  bindEvents();
+  registerSW();
+  if (session) showApp();
+  else renderLogin();
+}
+
+function registerSW() {
+  if (!("serviceWorker" in navigator)) return;
+  if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return;
+  navigator.serviceWorker.register("./sw.js").catch(() => {});
+}
+
+/* ---------------- auth ---------------- */
+function renderLogin() {
+  $("#loginScreen").classList.remove("hidden");
+  $("#appShell").classList.add("hidden");
+  const a = $("#loginAction");
+  if (isDemoMode()) {
+    a.innerHTML =
+      '<button class="btn btn-primary btn-block" id="demoLoginBtn">Masuk (Demo Mode)</button>' +
+      '<p class="hint">SCRIPT_URL &amp; Client ID belum diisi — login demo tanpa backend. Isi <code>config.js</code> untuk produksi.</p>';
+    $("#demoLoginBtn").onclick = () => {
+      session = { email: "demo@jatis.com", name: "Demo User", picture: "" };
+      saveSession();
+      showApp();
+    };
+  } else {
+    a.innerHTML =
+      '<div id="gsiButton" class="gsi-wrap"></div>' +
+      '<p class="hint">Hanya email <b>@' + esc(CONFIG.DOMAIN) + "</b> yang diizinkan.</p>";
+    initGoogleSignIn();
+  }
+}
+
+function initGoogleSignIn() {
+  const s = document.createElement("script");
+  s.src = "https://accounts.google.com/gsi/client";
+  s.onload = () => {
+    try {
+      google.accounts.id.initialize({
+        client_id: CONFIG.GOOGLE_CLIENT_ID,
+        callback: handleCredentialResponse,
+        cancel_on_tap_outside: false,
+      });
+      google.accounts.id.renderButton($("#gsiButton"), {
+        theme: "outline", size: "large", width: 260, text: "continue_with", shape: "pill",
+      });
+    } catch (e) {
+      showToast("Gagal memuat Google Sign-In: " + e.message, "error");
+    }
+  };
+  s.onerror = () => showToast("Gagal memuat Google Sign-In (periksa koneksi).", "error");
+  document.head.appendChild(s);
+}
+
+function decodeJwt(token) {
+  const part = token.split(".")[1];
+  const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
+  const json = decodeURIComponent(
+    atob(b64).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
+  );
+  return JSON.parse(json);
+}
+
+function handleCredentialResponse(response) {
+  let payload;
+  try { payload = decodeJwt(response.credential); }
+  catch (e) { showToast("Gagal membaca kredensial Google.", "error"); return; }
+
+  const email = String(payload.email || "").toLowerCase().trim();
+  if (!email.endsWith("@" + CONFIG.DOMAIN)) {
+    showToast("Akses ditolak: gunakan email @" + CONFIG.DOMAIN + " (ditemukan: " + (email || "tanpa email") + ")", "error");
+    try { google.accounts.id.disableAutoSelect(); } catch (e) {}
+    return;
+  }
+  session = {
+    email: email,
+    name: payload.name || email.split("@")[0],
+    picture: payload.picture || "",
+  };
+  saveSession();
+  showApp();
+}
+
+function logout() {
+  if (!isDemoMode() && window.google) { try { google.accounts.id.disableAutoSelect(); } catch (e) {} }
+  store.remove("pipeline_session");
+  session = null;
+  location.reload();
+}
+
+/* ---------------- app shell ---------------- */
+function showApp() {
+  $("#loginScreen").classList.add("hidden");
+  $("#appShell").classList.remove("hidden");
+  $("#demoBanner").classList.toggle("hidden", isConfigured());
+  renderUser();
+  loadPipelines();
+}
+
+function renderUser() {
+  const name = session ? session.name : "";
+  const initial = (name || "?").trim().charAt(0).toUpperCase();
+  const avatarBtn = $("#avatarBtn");
+  if (session && session.picture) {
+    avatarBtn.innerHTML = `<img src="${esc(session.picture)}" alt="">`;
+  } else {
+    avatarBtn.textContent = initial;
+  }
+  $("#profileAvatar").textContent = initial;
+  $("#profileName").textContent = name || "—";
+  $("#profileEmail").textContent = session ? session.email : "";
+}
+
+/* ---------------- data ---------------- */
+function normalizeRow(r) {
+  const o = {};
+  FIELD_META.forEach((f) => { o[f.key] = r[f.key] != null ? String(r[f.key]) : ""; });
+  o.ID = r.ID != null ? String(r.ID) : "";
+  o.row = r.row;
+  o["Created At"] = r["Created At"] || "";
+  o["Updated At"] = r["Updated At"] || "";
+  o["Updated By"] = r["Updated By"] || "";
+  return o;
+}
+
+async function loadPipelines() {
+  if (!isConfigured()) {
+    pipelines = getDemoData().map(normalizeRow);
+    renderDashboard();
+    return;
+  }
+  showLoading(true);
+  try {
+    const res = await apiGet("list");
+    if (!res.ok) throw new Error(res.error || "Gagal memuat data");
+    pipelines = (res.rows || []).map(normalizeRow);
+    renderDashboard();
+  } catch (e) {
+    showToast("Gagal memuat pipeline: " + e.message, "error");
+    pipelines = [];
+    renderDashboard();
+  } finally {
+    showLoading(false);
+  }
+}
+
+/* ---------------- dashboard ---------------- */
+function renderDashboard() {
+  renderSummary();
+  populateBdFilter();
+  applyFilters();
+}
+
+function renderSummary() {
+  const counts = {};
+  CONFIG.STAGES.forEach((s) => { counts[s] = 0; });
+  pipelines.forEach((p) => { if (counts[p.Stage] != null) counts[p.Stage]++; });
+  const total = pipelines.length;
+  const active = state.stage;
+  let html = `<button class="chip chip-total ${!active ? "active" : ""}" data-stage="">Semua <b>${total}</b></button>`;
+  CONFIG.STAGES.forEach((s) => {
+    html += `<button class="chip chip-stage ${active === s ? "active" : ""}" data-stage="${esc(s)}"><span class="dot" style="background:${STAGE_COLORS[s]}"></span>${esc(s)} <b>${counts[s]}</b></button>`;
+  });
+  $("#summary").innerHTML = html;
+}
+
+function populateBdFilter() {
+  const bdSet = new Set(pipelines.map((p) => p["Nama BD"]).filter(Boolean));
+  const sel = $("#bdFilter");
+  const current = sel.value;
+  sel.innerHTML =
+    '<option value="">Semua BD</option>' +
+    Array.from(bdSet).sort().map((b) => `<option value="${esc(b)}">${esc(b)}</option>`).join("");
+  sel.value = current;
+}
+
+function applyFilters() {
+  const q = state.q.toLowerCase().trim();
+  const keys = ["Nama Universitas", "Nama BD", "Client PIC", "Nama GH", "Nama VP"];
+  const filtered = pipelines.filter((p) => {
+    const okQ = !q || keys.some((k) => String(p[k] || "").toLowerCase().includes(q));
+    const okStage = !state.stage || p.Stage === state.stage;
+    const okBD = !state.bd || p["Nama BD"] === state.bd;
+    return okQ && okStage && okBD;
+  });
+  $("#resultCount").textContent = filtered.length + " pipeline";
+  renderList(filtered);
+}
+
+/* ---------------- list rendering ---------------- */
+function renderList(items) {
+  const container = $("#listContainer");
+  if (!items.length) {
+    container.innerHTML =
+      '<div class="empty"><div class="emoji">📭</div><p>Belum ada pipeline yang cocok.</p>' +
+      '<button class="btn btn-primary" id="emptyAddBtn">＋ Tambah Pipeline</button></div>';
+    const b = $("#emptyAddBtn");
+    if (b) b.onclick = () => openForm("add");
+    return;
+  }
+  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+  container.innerHTML = isDesktop ? tableHTML(items) : cardsHTML(items);
+}
+
+function stageBadge(stage) {
+  const c = STAGE_COLORS[stage] || "#64748b";
+  return `<span class="badge" style="background:${c}1a;color:${c};border-color:${c}55">${esc(stage || "—")}</span>`;
+}
+
+function cardsHTML(items) {
+  return items.map((p) => `
+    <article class="card" data-id="${esc(p.ID)}">
+      <div class="card-top">
+        <div class="card-title">${esc(p["Nama Universitas"] || "—")}</div>
+        ${stageBadge(p.Stage)}
+      </div>
+      <div class="card-meta">
+        <span>BD: ${esc(p["Nama BD"] || "—")}</span>
+        <span>GH: ${esc(p["Nama GH"] || "—")}</span>
+        <span>VP: ${esc(p["Nama VP"] || "—")}</span>
+      </div>
+      <div class="card-grid">
+        <div><label>Mitra</label><span>${esc(p.Mitra || "—")}</span></div>
+        <div><label>Client PIC</label><span>${esc(p["Client PIC"] || "—")}</span></div>
+        <div><label>Target Peserta</label><span>${esc(p["Target Peserta"] || "—")}</span></div>
+        <div><label>Last Update</label><span>${esc(short(p["Last Update"]))}</span></div>
+      </div>
+      ${p["Next Step"] ? `<div class="card-next"><label>Next Step</label><p>${esc(short(p["Next Step"], 160))}</p></div>` : ""}
+      <div class="card-foot">
+        <span class="updated">${esc(p["Updated By"] || "")}${p["Updated At"] ? " · " + fmtDate(p["Updated At"]) : ""}</span>
+        <button class="btn btn-mini btn-primary" data-action="edit" data-id="${esc(p.ID)}">Edit</button>
+      </div>
+    </article>`).join("");
+}
+
+function tableHTML(items) {
+  return `<div class="table-wrap"><table>
+    <thead><tr>
+      <th>Universitas</th><th>Stage</th><th>BD</th><th>GH</th><th>VP</th>
+      <th>Mitra</th><th>PIC</th><th>Target</th><th>Last Update</th><th>Updated By</th><th></th>
+    </tr></thead>
+    <tbody>
+    ${items.map((p) => `<tr data-id="${esc(p.ID)}">
+      <td class="td-strong">${esc(p["Nama Universitas"] || "—")}</td>
+      <td>${stageBadge(p.Stage)}</td>
+      <td>${esc(p["Nama BD"] || "—")}</td>
+      <td>${esc(p["Nama GH"] || "—")}</td>
+      <td>${esc(p["Nama VP"] || "—")}</td>
+      <td>${esc(p.Mitra || "—")}</td>
+      <td>${esc(p["Client PIC"] || "—")}</td>
+      <td>${esc(p["Target Peserta"] || "—")}</td>
+      <td>${esc(short(p["Last Update"]))}</td>
+      <td>${esc(p["Updated By"] || "")}</td>
+      <td><button class="btn btn-mini btn-primary" data-action="edit" data-id="${esc(p.ID)}">Edit</button></td>
+    </tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+/* ---------------- form ---------------- */
+function fieldHTML(f, value) {
+  const v = value == null ? "" : String(value);
+  const req = f.required ? ' <span class="req">*</span>' : "";
+  let control = "";
+  if (f.type === "select") {
+    const opts = f.options().map((o) => `<option value="${esc(o)}" ${o === v ? "selected" : ""}>${esc(o)}</option>`).join("");
+    control = `<select name="${esc(f.key)}"><option value="">${esc(f.placeholder || "— Pilih —")}</option>${opts}</select>`;
+  } else if (f.type === "combobox") {
+    control = `<input name="${esc(f.key)}" list="univList" value="${esc(v)}" placeholder="${esc(f.placeholder)}" autocomplete="off">`;
+  } else if (f.type === "textarea") {
+    control = `<textarea name="${esc(f.key)}" rows="${f.rows || 2}" placeholder="${esc(f.placeholder)}">${esc(v)}</textarea>`;
+  } else {
+    control = `<input name="${esc(f.key)}" type="text" value="${esc(v)}" placeholder="${esc(f.placeholder)}">`;
+  }
+  return `<label class="field"><span class="flabel">${esc(f.key)}${req}</span>${control}</label>`;
+}
+
+function openForm(mode, row) {
+  editingId = mode === "edit" ? row.ID : null;
+  $("#formTitle").textContent = mode === "edit" ? "Edit Pipeline" : "Tambah Pipeline";
+  $("#formBody").innerHTML = FIELD_META.map((f) => fieldHTML(f, mode === "edit" ? row[f.key] : "")).join("");
+  $("#formDelete").style.display = mode === "edit" ? "" : "none";
+  $("#formSheet").classList.add("open");
+}
+function closeForm() { $("#formSheet").classList.remove("open"); }
+
+function handleFormSubmit(e) {
+  e.preventDefault();
+  const form = e.target;
+  const values = {};
+  FIELD_META.forEach((f) => {
+    const el = form.elements[f.key];
+    if (el) values[f.key] = el.value.trim();
+  });
+
+  const missing = FIELD_META.filter((f) => f.required && !values[f.key]).map((f) => f.key);
+  if (missing.length) { showToast("Lengkapi field wajib: " + missing.join(", "), "error"); return; }
+
+  showLoading(true);
+  const done = (ok, msg) => {
+    showLoading(false);
+    showToast(msg, ok ? "success" : "error");
+    if (ok) { closeForm(); loadPipelines(); }
+  };
+
+  if (!isConfigured()) {
+    const r = editingId ? demoUpdate(editingId, values) : demoAdd(values);
+    done(!!r.ok, r.ok ? (editingId ? "Pipeline diperbarui (demo)" : "Pipeline ditambahkan (demo)") : (r.error || "Gagal"));
+    return;
+  }
+
+  const payload = editingId ? { action: "update", id: editingId, values } : { action: "add", values };
+  apiPost(payload)
+    .then((res) => done(!!res.ok, res.ok ? (res.message || "Tersimpan") : (res.error || "Gagal menyimpan")))
+    .catch((err) => done(false, "Gagal menyimpan: " + err.message));
+}
+
+function handleDelete() {
+  if (!editingId) return;
+  if (!confirm("Hapus pipeline ini?")) return;
+  showLoading(true);
+  const after = (res) => {
+    showLoading(false);
+    const ok = !!res.ok;
+    showToast(ok ? "Pipeline dihapus" : (res.error || "Gagal"), ok ? "success" : "error");
+    if (ok) { closeForm(); loadPipelines(); }
+  };
+  if (!isConfigured()) { after(demoDelete(editingId)); return; }
+  apiPost({ action: "delete", id: editingId }).then(after).catch(() => { showLoading(false); showToast("Gagal menghapus", "error"); });
+}
+
+/* ---------------- sheets ---------------- */
+function openProfile() { renderUser(); $("#profileSheet").classList.add("open"); }
+function closeSheets() { $$(".sheet").forEach((s) => s.classList.remove("open")); }
+
+/* ---------------- events ---------------- */
+function bindEvents() {
+  $("#searchInput").addEventListener("input", (e) => { state.q = e.target.value; applyFilters(); });
+  $("#bdFilter").addEventListener("change", (e) => { state.bd = e.target.value; applyFilters(); });
+
+  $("#summary").addEventListener("click", (e) => {
+    const chip = e.target.closest(".chip");
+    if (!chip) return;
+    const st = chip.getAttribute("data-stage") || "";
+    state.stage = (state.stage === st) ? "" : st;
+    renderSummary();
+    applyFilters();
+  });
+
+  $("#listContainer").addEventListener("click", (e) => {
+    const btn = e.target.closest('[data-action="edit"]');
+    if (!btn) return;
+    const id = btn.getAttribute("data-id");
+    const row = pipelines.find((p) => String(p.ID) === String(id));
+    if (row) openForm("edit", row);
+  });
+
+  $("#navDashboard").addEventListener("click", () => { closeSheets(); loadPipelines(); });
+  $("#navAdd").addEventListener("click", () => openForm("add"));
+  $("#navProfile").addEventListener("click", openProfile);
+  $("#avatarBtn").addEventListener("click", openProfile);
+
+  $("#formClose").addEventListener("click", closeForm);
+  $("#formDelete").addEventListener("click", handleDelete);
+  $("#pipelineForm").addEventListener("submit", handleFormSubmit);
+
+  $("#profileClose").addEventListener("click", () => $("#profileSheet").classList.remove("open"));
+  $("#logoutBtn").addEventListener("click", logout);
+
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
+  window.addEventListener("resize", () => { if (session && $("#appShell").classList.contains("hidden") === false) renderList(pipelines.filter(() => true)); });
+}
