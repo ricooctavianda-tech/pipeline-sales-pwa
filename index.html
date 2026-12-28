@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+  <meta name="theme-color" content="#4f46e5">
+  <meta name="description" content="Update Pipeline Sales — University Sector (Jatis)">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Pipeline Sales">
+  <title>Pipeline Sales — University</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ============ LOGIN ============ -->
+  <div id="loginScreen" class="login hidden">
+    <div class="login-card">
+      <img class="login-logo" src="icons/icon-192.png" alt="logo" width="72" height="72">
+      <h1>Pipeline Sales</h1>
+      <p class="login-sub">University Sector</p>
+      <div id="loginAction"></div>
+      <p class="login-note">Login dengan akun Google <b>@jatis.com</b></p>
+    </div>
+  </div>
+
+  <!-- ============ APP SHELL ============ -->
+  <div id="appShell" class="shell hidden">
+    <header class="topbar">
+      <div class="topbar-brand">
+        <img src="icons/icon-192.png" alt="" width="30" height="30">
+        <div>
+          <div class="topbar-title">Pipeline Sales</div>
+          <div class="topbar-sub">University Sector</div>
+        </div>
+      </div>
+      <button id="avatarBtn" class="avatar" title="Profil"></button>
+    </header>
+
+    <div id="demoBanner" class="demo-banner hidden">
+      Mode demo — data contoh. Isi <code>SCRIPT_URL</code> di <code>config.js</code> untuk tersambung ke Google Sheet.
+    </div>
+
+    <main class="content">
+      <section id="summary" class="summary"></section>
+
+      <section class="toolbar">
+        <div class="search-box">
+          <span class="search-icon">🔍</span>
+          <input id="searchInput" type="search" placeholder="Cari universitas / BD / PIC…" autocomplete="off">
+        </div>
+        <select id="bdFilter" class="select">
+          <option value="">Semua BD</option>
+        </select>
+      </section>
+
+      <div class="list-meta"><span id="resultCount"></span></div>
+
+      <section id="listContainer" class="list"></section>
+    </main>
+
+    <nav class="bottomnav">
+      <button id="navDashboard" class="nav-btn">
+        <span class="nav-ico">📋</span><span class="nav-txt">Pipeline</span>
+      </button>
+      <button id="navAdd" class="nav-add" aria-label="Tambah Pipeline"><span>＋</span></button>
+      <button id="navProfile" class="nav-btn">
+        <span class="nav-ico">👤</span><span class="nav-txt">Profil</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ============ FORM SHEET ============ -->
+  <div id="formSheet" class="sheet">
+    <div class="sheet-head">
+      <button type="button" class="ghost" id="formClose" aria-label="Tutup">✕</button>
+      <h2 id="formTitle">Tambah Pipeline</h2>
+      <button type="button" class="ghost" id="formDelete" style="display:none" aria-label="Hapus">🗑</button>
+    </div>
+    <form id="pipelineForm" class="sheet-body" novalidate>
+      <div id="formBody" class="form-grid"></div>
+      <div class="sheet-foot">
+        <button type="submit" class="btn btn-primary btn-block">Simpan</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ============ PROFILE SHEET ============ -->
+  <div id="profileSheet" class="sheet">
+    <div class="sheet-head">
+      <button type="button" class="ghost" id="profileClose" aria-label="Tutup">✕</button>
+      <h2>Profil</h2>
+      <span></span>
+    </div>
+    <div class="sheet-body">
+      <div class="profile-card">
+        <div id="profileAvatar" class="profile-avatar"></div>
+        <div id="profileName" class="profile-name"></div>
+        <div id="profileEmail" class="profile-email"></div>
+      </div>
+      <button id="logoutBtn" class="btn btn-danger btn-block">Logout</button>
+    </div>
+  </div>
+
+  <!-- ============ OVERLAYS ============ -->
+  <div id="toast" class="toast"></div>
+  <div id="loadingOverlay" class="loading"><div class="spinner"></div></div>
+
+  <datalist id="univList"></datalist>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
