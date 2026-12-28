@@ -5,20 +5,17 @@
 
 const CONFIG = {
 
-  /* 1) URL Google Apps Script Web App (diakhiri /exec)
-     Contoh: "https://script.google.com/macros/s/AKfy.../exec"
+  /* URL Google Apps Script Web App (diakhiri /exec).
+     Berfungsi SEKALIGUS sebagai:
+       - backend data (baca/tambah/update baris di Google Sheet), dan
+       - lapisan login (Google menangani sign-in + gate domain @jatis.com).
      Kosongkan ("") untuk menjalankan DEMO MODE (data contoh, tanpa backend). */
   SCRIPT_URL: "",
 
-  /* 2) Google OAuth Client ID (untuk Google Sign-In @jatis.com)
-     Kosongkan ("") untuk DEMO MODE (login tanpa Google).
-     Cara membuatnya ada di README.md. */
-  GOOGLE_CLIENT_ID: "",
-
-  /* 3) Domain email yang diizinkan login */
+  /* Domain email yang diizinkan login (harus @jatis.com) */
   DOMAIN: "jatis.com",
 
-  /* 4) Opsi dropdown — ganti sesuai tim / kebutuhan.
+  /* Opsi dropdown — ganti sesuai tim / kebutuhan.
      Nama BD : Sales Business Development
      Nama GH : Group Head
      Nama VP : Vice President / Sales VP                        */
@@ -72,6 +69,6 @@ const CONFIG = {
     "Universitas Sumatera Utara",
   ],
 
-  /* 5) Daftar Stage (ubah hanya jika memang perlu) */
+  /* Daftar Stage (ubah hanya jika memang perlu) */
   STAGES: ["Pitching", "Meeting", "Nego", "Agreement", "Live"],
 };
