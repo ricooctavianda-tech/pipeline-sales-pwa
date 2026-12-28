@@ -13,7 +13,9 @@
    akan memakai aplikasi.
 
    CARA DEPLOY (ringkas — lengkap di README.md):
-   1. Buka https://script.google.com → New project → tempel file ini.
+   1. Buka spreadsheet → menu Extensions → Apps Script → tempel file ini.
+      (WAJIB dibuat DARI spreadsheet / container-bound, bukan lewat
+       script.google.com, supaya getActiveSpreadsheet() mengarah benar.)
    2. (Opsional) Sesuaikan SHEET_NAME dan DOMAIN di bawah.
    3. Deploy → New deployment → Web app (set sesuai "PENTING" di atas).
    4. Salin URL Web App (…/exec) ke CONFIG.SCRIPT_URL di config.js.
