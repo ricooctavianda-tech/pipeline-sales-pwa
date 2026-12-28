@@ -57,10 +57,11 @@ Header **baris pertama** pada tab `Pipeline` (atau nama tab sesuai `SHEET_NAME` 
 
 ## 3. Deploy Google Apps Script (backend + login)
 
-1. Buka <https://script.google.com> → **New project**.
-2. Hapus isi `Code.gs` bawaan, lalu **tempel seluruh isi `Code.gs`** dari project ini.
-3. (Opsional) Sesuaikan `SHEET_NAME` (nama tab) dan `DOMAIN` di bagian atas skrip.
-4. Buka Spreadsheet tujuan, lalu dari editor Apps Script klik ikon **+ Library / folder** → pilih Spreadsheet yang diinginkan (skrip memakai `SpreadsheetApp.getActiveSpreadsheet()`).
+1. Siapkan **Google Spreadsheet** yang akan jadi database (buat baru lewat <https://sheets.new>, atau pakai yang sudah ada khusus untuk aplikasi ini).
+2. Rename tab pertama menjadi `Pipeline` (atau sesuaikan konstanta `SHEET_NAME` di skrip).
+3. Dari spreadsheet, buka menu **Extensions → Apps Script** → hapus isi default → **tempel seluruh isi `Code.gs`** dari project ini.
+   > Penting: skrip harus dibuat **dari spreadsheet** (container-bound) supaya `SpreadsheetApp.getActiveSpreadsheet()` mengarah ke sheet yang benar. Jangan buat lewat `script.google.com` (standalone) — di sana `getActiveSpreadsheet()` akan kosong.
+4. (Opsional) Cek `SHEET_NAME` (nama tab) dan `DOMAIN` di bagian atas skrip.
 5. **Bagikan (Share) spreadsheet** dengan akses **Edit** ke semua anggota tim yang akan memakai aplikasi.
 6. Klik **Deploy → New deployment → Web app**:
    - **Description**: bebas (mis. `Pipeline Sales API`).
