@@ -2,13 +2,29 @@
    Pipeline Sales — University Sector
    Google Apps Script backend (Web App)
 
+   PENTING — DEPLOY SEBAGAI:
+      Execute as     : "User accessing the web app"
+      Who has access : "Anyone within jatis.com"
+
+   Kenapa "User accessing the web app"? Supaya Session.getActiveUser()
+   mengembalikan email ASLI user yang login (untuk kolom "Updated By" +
+   validasi domain). Konsekuensinya: skrip berjalan dengan hak user,
+   jadi **bagikan (share) spreadsheet dengan akses Edit ke tim** yang
+   akan memakai aplikasi.
+
    CARA DEPLOY (ringkas — lengkap di README.md):
    1. Buka https://script.google.com → New project → tempel file ini.
-   2. (Opsional) Sesuaikan konstanta SHEET_NAME dengan nama tab sheet.
-   3. Deploy → New deployment → Web app.
-      - Execute as     : Me
-      - Who has access : Anyone within jatis.com
+   2. (Opsional) Sesuaikan SHEET_NAME dan DOMAIN di bawah.
+   3. Deploy → New deployment → Web app (set sesuai "PENTING" di atas).
    4. Salin URL Web App (…/exec) ke CONFIG.SCRIPT_URL di config.js.
+
+   LOGIN & DOMAIN:
+   - Login = Google Sign-In yang ditangani Apps Script sendiri (BUKAN
+     Google Cloud OAuth Client). Saat user membuka ?action=login dan
+     belum sign-in, Google memaksa sign-in; deployment gate membatasi
+     hanya akun @jatis.com.
+   - Endpoint ?action=me mengembalikan email user (untuk frontend
+     menentukan status login).
 
    CATATAN CORS:
    Web App Apps Script otomatis membalas dengan header Access-Control-Allow-Origin.
@@ -33,10 +49,12 @@ var EDITABLE_FIELDS = [
 
 /* ----------------------- entry point GET ----------------------- */
 function doGet(e) {
+  var action = (e && e.parameter && e.parameter.action) || "list";
+  if (action === "login") return loginPage();
   return respond(function () {
-    var action = (e && e.parameter && e.parameter.action) || "list";
     if (action === "list") return listRows();
     if (action === "meta") return { ok: true, domain: DOMAIN, headers: HEADERS };
+    if (action === "me")   return me();
     return { ok: false, error: "Action tidak dikenal: " + action };
   });
 }
@@ -79,18 +97,18 @@ function isDomainAllowed(email) {
   return email.indexOf("@" + DOMAIN) >= 0;
 }
 
-/* Email dari sesi Google (bisa kosong pada deploy tertentu). */
+/* Email user yang sedang login (bekerja pada deploy "User accessing"). */
 function getSessionUser() {
   try { return Session.getActiveUser().getEmail() || ""; }
   catch (err) { return ""; }
 }
 
-/* Prioritaskan user yang dikirim frontend (lebih andal), lalu sesi Google. */
+/* Prioritaskan sesi Google (sumber kebenaran). Body.user hanya fallback. */
 function resolveUser(body, sessionUser) {
-  if (isDomainAllowed(body && body.user)) return String(body.user).trim();
   if (isDomainAllowed(sessionUser)) return String(sessionUser).trim();
+  if (isDomainAllowed(body && body.user)) return String(body.user).trim();
   if (sessionUser) throw new Error("Akses ditolak untuk domain: " + sessionUser);
-  return ""; // kosong -> gate deployment ("Anyone within jatis.com") yang menjaga
+  return "";
 }
 
 function getSheet() {
@@ -123,6 +141,30 @@ function fmt(v) {
 function clean(v) {
   if (v === null || v === undefined) return "";
   return String(v);
+}
+
+/* --------------------- login & identity ------------------------- */
+function me() {
+  var email = getSessionUser();
+  if (!email) return { ok: false, error: "Belum login", needLogin: true };
+  if (!isDomainAllowed(email)) return { ok: false, error: "Domain tidak diizinkan: " + email };
+  return { ok: true, email: email, name: email.split("@")[0], domain: DOMAIN };
+}
+
+function loginPage() {
+  var email = getSessionUser() || "";
+  var t = HtmlService.createTemplate(
+    '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{background:rgba(255,255,255,.12);padding:32px 28px;border-radius:18px}</style>' +
+    '</head><body><div class="box">' +
+    '<h2 style="margin:0 0 8px">&#10004; Login berhasil</h2>' +
+    '<p style="margin:0 0 16px;opacity:.9">Login sebagai <b><?= email ?></b></p>' +
+    '<p style="margin:0;opacity:.8;font-size:14px">Tutup tab ini lalu kembali ke aplikasi.</p>' +
+    '</div></body></html>'
+  );
+  t.email = email || "akun @jatis.com";
+  return t.evaluate().setTitle("Pipeline Sales — Login");
 }
 
 /* ------------------------- actions ------------------------------ */
