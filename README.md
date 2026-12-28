@@ -1,6 +1,6 @@
 # Pipeline Sales — University Sector (PWA)
 
-Aplikasi web **PWA mobile-first** untuk update pipeline sales sektor universitas, dengan backend **Google Spreadsheet** via **Google Apps Script Web App**. Bisa di-install di HP (Android/iOS), mendukung offline caching dasar, dan login wajib dengan akun Google **`@jatis.com`**.
+Aplikasi web **PWA mobile-first** untuk update pipeline sales sektor universitas, dengan backend **Google Spreadsheet** via **Google Apps Script Web App**. Bisa di-install di HP (Android/iOS), mendukung offline caching dasar, dan login wajib dengan akun Google **`@jatis.com`** — **tanpa perlu Google Cloud Console**.
 
 ---
 
@@ -9,12 +9,12 @@ Aplikasi web **PWA mobile-first** untuk update pipeline sales sektor universitas
 ```
 pipeline-sales-pwa/
 ├── index.html          # UI single-page (login + dashboard + form + modal edit)
-├── config.js           # ⭐ SEMUA konfigurasi (URL backend, Client ID, opsi dropdown)
+├── config.js           # ⭐ SEMUA konfigurasi (URL backend + opsi dropdown)
 ├── app.js              # Logika aplikasi (auth, fetch API, render, form)
 ├── styles.css          # Styling mobile-first (ganti warna di :root)
 ├── manifest.json       # Konfigurasi PWA (install ke homescreen)
 ├── sw.js               # Service worker (offline caching dasar)
-├── Code.gs             # Backend Google Apps Script (tempel ke script.google.com)
+├── Code.gs             # Backend + login Google Apps Script (tempel ke script.google.com)
 ├── icons/
 │   ├── icon-192.png
 │   ├── icon-512.png
@@ -24,7 +24,7 @@ pipeline-sales-pwa/
 └── README.md           # Panduan ini
 ```
 
-**Mode demo:** saat `SCRIPT_URL` dan `GOOGLE_CLIENT_ID` masih kosong di `config.js`, aplikasi berjalan dalam *demo mode* — data contoh tersimpan di `localStorage`, jadi seluruh alur (tambah/edit/cari/filter) bisa dicoba tanpa backend. Cocok untuk preview sebelum deploy.
+**Mode demo:** saat `SCRIPT_URL` masih kosong di `config.js`, aplikasi berjalan dalam *demo mode* — data contoh tersimpan di `localStorage`, jadi seluruh alur (tambah/edit/cari/filter) bisa dicoba tanpa backend. Cocok untuk preview sebelum deploy.
 
 ---
 
@@ -55,18 +55,21 @@ Header **baris pertama** pada tab `Pipeline` (atau nama tab sesuai `SHEET_NAME` 
 
 ---
 
-## 3. Deploy Google Apps Script (backend)
+## 3. Deploy Google Apps Script (backend + login)
 
 1. Buka <https://script.google.com> → **New project**.
 2. Hapus isi `Code.gs` bawaan, lalu **tempel seluruh isi `Code.gs`** dari project ini.
 3. (Opsional) Sesuaikan `SHEET_NAME` (nama tab) dan `DOMAIN` di bagian atas skrip.
 4. Buka Spreadsheet tujuan, lalu dari editor Apps Script klik ikon **+ Library / folder** → pilih Spreadsheet yang diinginkan (skrip memakai `SpreadsheetApp.getActiveSpreadsheet()`).
-5. Klik **Deploy → New deployment → Web app**:
+5. **Bagikan (Share) spreadsheet** dengan akses **Edit** ke semua anggota tim yang akan memakai aplikasi.
+6. Klik **Deploy → New deployment → Web app**:
    - **Description**: bebas (mis. `Pipeline Sales API`).
-   - **Execute as**: `Me (email Anda @jatis.com)`.
-   - **Who has access**: `Anyone within jatis.com` ← ini kunci keamanan sisi server.
-6. Klik **Deploy** → authorize → salin **Web app URL** (berakhiran `/exec`).
-7. Tempel URL itu ke `SCRIPT_URL` di `config.js`.
+   - **Execute as**: `User accessing the web app` ← supaya `Session.getActiveUser()` mengembalikan email asli user (dipakai untuk `Updated By` + validasi domain).
+   - **Who has access**: `Anyone within jatis.com` ← ini kunci login + keamanan sisi server.
+7. Klik **Deploy** → authorize → salin **Web app URL** (berakhiran `/exec`).
+8. Tempel URL itu ke `SCRIPT_URL` di `config.js`.
+
+> **Login tanpa Google Cloud:** login ditangani oleh Apps Script sendiri. Saat user belum sign-in, Google memaksa sign-in; gate *"Anyone within jatis.com"* membatasi hanya akun `@jatis.com`. Tidak perlu OAuth Client ID di Google Cloud Console.
 
 > **Catatan CORS:** Web App Apps Script otomatis membalas header `Access-Control-Allow-Origin`. Frontend mengirim POST dengan `Content-Type: text/plain` (bukan `application/json`) supaya tidak memicu preflight `OPTIONS` yang tidak didukung Apps Script — sudah ditangani di `app.js`.
 
@@ -78,29 +81,27 @@ Header **baris pertama** pada tab `Pipeline` (atau nama tab sesuai `SHEET_NAME` 
 |--------|--------|--------|
 | `GET` `?action=list` | list | Ambil semua baris → `{ok, headers, rows, count}` |
 | `GET` `?action=meta` | meta | Cek koneksi → `{ok, domain, headers}` |
+| `GET` `?action=me` | me | Info user yang login → `{ok, email, name}` |
+| `GET` `?action=login` | login | Halaman login (Google sign-in + gate domain) |
 | `POST` body `{action:"add", values:{...}}` | add | Tambah baris baru (+ ID, Created/Updated At, Updated By) |
 | `POST` body `{action:"update", id, values:{...}}` | update | Update baris berdasarkan ID (perbarui Updated At/By) |
 | `POST` body `{action:"delete", id}` | delete | Hapus baris berdasarkan ID |
 
 ---
 
-## 4. Setting Google OAuth Client ID (`@jatis.com`)
+## 4. Cara kerja login (`@jatis.com`)
 
-1. Buka <https://console.cloud.google.com/apis/credentials>.
-2. Buat/piilh project → **Create credentials → OAuth client ID → Web application**.
-3. Di **Authorized JavaScript origins**, tambahkan origin tempat PWA di-hosting, mis.:
-   - GitHub Pages: `https://<username>.github.io`
-   - Netlify: `https://<nama-app>.netlify.app`
-   - Vercel: `https://<nama-app>.vercel.app`
-   - Lokal (testing): `http://localhost:8765` dan `http://localhost`
-4. Tambahkan juga origin ini ke **Authorized redirect URIs** (untuk Google Identity Services, biasanya cukup origin + `/`).
-5. Klik **Create** → salin **Client ID** (format `….apps.googleusercontent.com`).
-6. Tempel ke `GOOGLE_CLIENT_ID` di `config.js`.
-7. **OAuth consent screen**: pilih *Internal* (hanya untuk pengguna dalam organisasi Jatis) jika memungkinkan, dan pastikan scope `email`, `profile`, `openid` diizinkan.
+1. Saat aplikasi dibuka, `app.js` memanggil `?action=me`.
+2. Jika sudah login (akun `@jatis.com`), Apps Script mengembalikan email → aplikasi langsung masuk.
+3. Jika belum, muncul tombol **"Masuk dengan akun @jatis.com"**. Tombol ini membuka `?action=login` di tab baru:
+   - Google memaksa sign-in (kalau belum login).
+   - Gate deployment memastikan hanya akun `@jatis.com` yang lolos.
+   - Halaman menunjukkan *"Login berhasil — tutup tab ini"*.
+4. User menutup tab, kembali ke aplikasi → aplikasi otomatis mendeteksi login (via event *focus* + cek ulang `?action=me`).
 
-**Validasi domain** dilakukan dua lapis:
-- **Client**: `app.js` mendekode JWT kredensial dan menolak email yang tidak berakhiran `@jatis.com` (pesan error jelas).
-- **Server**: deployment gate *"Anyone within jatis.com"* + validasi `Session.getActiveUser()` di `Code.gs`.
+**Validasi domain dua lapis:**
+- **Server**: deployment gate *"Anyone within jatis.com"* + `Session.getActiveUser()` di `Code.gs`.
+- **Client**: `app.js` menolak email yang tidak berakhiran `@jatis.com`.
 
 ---
 
@@ -143,4 +144,5 @@ Warna utama UI bisa diganti lewat variabel `:root` di `styles.css` (mis. `--prim
 
 - Jangan pernah deploy dengan **Who has access: Anyone** — selalu `Anyone within jatis.com`.
 - `SCRIPT_URL` di `config.js` adalah endpoint publik; keamanan sesungguhnya ada di gate deployment + validasi domain Apps Script.
+- **"Execute as: User accessing the web app"** berarti skrip berjalan dengan hak user → bagikan spreadsheet (Edit) hanya ke anggota tim, dan user perlu authorize sekali saat pertama membuka endpoint.
 - Service worker hanya aktif di origin HTTPS (atau `localhost`), sehingga offline caching baru berfungsi setelah di-host, bukan saat dibuka via `file://`.
