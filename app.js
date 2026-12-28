@@ -59,7 +59,7 @@ function fmtDate(s) {
   return s;
 }
 
-function isDemoMode() { return !CONFIG.GOOGLE_CLIENT_ID; }
+function isDemoMode() { return !isConfigured(); }
 function isConfigured() { return !!CONFIG.SCRIPT_URL; }
 
 /* safe storage (works on file:// & private browsing) */
@@ -186,7 +186,17 @@ function init() {
   $("#univList").innerHTML = CONFIG.UNIVERSITAS_OPTIONS.map((u) => `<option value="${esc(u)}">`).join("");
   bindEvents();
   registerSW();
-  if (session) showApp();
+  startApp();
+}
+
+/* Tentukan tampilan awal: demo (lokal) vs verifikasi login via Apps Script. */
+async function startApp() {
+  if (!isConfigured()) {
+    if (session) showApp(); else renderLogin();
+    return;
+  }
+  const ok = await checkAuth();
+  if (ok) showApp();
   else renderLogin();
 }
 
@@ -204,7 +214,7 @@ function renderLogin() {
   if (isDemoMode()) {
     a.innerHTML =
       '<button class="btn btn-primary btn-block" id="demoLoginBtn">Masuk (Demo Mode)</button>' +
-      '<p class="hint">SCRIPT_URL &amp; Client ID belum diisi — login demo tanpa backend. Isi <code>config.js</code> untuk produksi.</p>';
+      '<p class="hint">SCRIPT_URL belum diisi — login demo tanpa backend. Isi <code>config.js</code> untuk produksi.</p>';
     $("#demoLoginBtn").onclick = () => {
       session = { email: "demo@jatis.com", name: "Demo User", picture: "" };
       saveSession();
@@ -212,64 +222,38 @@ function renderLogin() {
     };
   } else {
     a.innerHTML =
-      '<div id="gsiButton" class="gsi-wrap"></div>' +
-      '<p class="hint">Hanya email <b>@' + esc(CONFIG.DOMAIN) + "</b> yang diizinkan.</p>";
-    initGoogleSignIn();
+      '<button class="btn btn-primary btn-block" id="appLoginBtn">Masuk dengan akun @' + esc(CONFIG.DOMAIN) + "</button>" +
+      '<p class="hint">Login dibuka lewat Google (hanya akun @' + esc(CONFIG.DOMAIN) + "). Tutup tab login lalu kembali ke aplikasi.</p>";
+    $("#appLoginBtn").onclick = () => {
+      window.open(apiUrl("login"), "_blank");
+      window.addEventListener("focus", onFocusCheck, { once: true });
+    };
   }
 }
 
-function initGoogleSignIn() {
-  const s = document.createElement("script");
-  s.src = "https://accounts.google.com/gsi/client";
-  s.onload = () => {
-    try {
-      google.accounts.id.initialize({
-        client_id: CONFIG.GOOGLE_CLIENT_ID,
-        callback: handleCredentialResponse,
-        cancel_on_tap_outside: false,
-      });
-      google.accounts.id.renderButton($("#gsiButton"), {
-        theme: "outline", size: "large", width: 260, text: "continue_with", shape: "pill",
-      });
-    } catch (e) {
-      showToast("Gagal memuat Google Sign-In: " + e.message, "error");
+/* Cek status login lewat Apps Script (?action=me). */
+async function checkAuth() {
+  try {
+    const r = await fetch(apiUrl("me"), { method: "GET" });
+    if (!r.ok) return false;
+    const data = await r.json();
+    if (data.ok && data.email && String(data.email).toLowerCase().endsWith("@" + CONFIG.DOMAIN)) {
+      session = { email: data.email, name: data.name || data.email.split("@")[0], picture: "" };
+      saveSession();
+      return true;
     }
-  };
-  s.onerror = () => showToast("Gagal memuat Google Sign-In (periksa koneksi).", "error");
-  document.head.appendChild(s);
-}
-
-function decodeJwt(token) {
-  const part = token.split(".")[1];
-  const b64 = part.replace(/-/g, "+").replace(/_/g, "/");
-  const json = decodeURIComponent(
-    atob(b64).split("").map((c) => "%" + ("00" + c.charCodeAt(0).toString(16)).slice(-2)).join("")
-  );
-  return JSON.parse(json);
-}
-
-function handleCredentialResponse(response) {
-  let payload;
-  try { payload = decodeJwt(response.credential); }
-  catch (e) { showToast("Gagal membaca kredensial Google.", "error"); return; }
-
-  const email = String(payload.email || "").toLowerCase().trim();
-  if (!email.endsWith("@" + CONFIG.DOMAIN)) {
-    showToast("Akses ditolak: gunakan email @" + CONFIG.DOMAIN + " (ditemukan: " + (email || "tanpa email") + ")", "error");
-    try { google.accounts.id.disableAutoSelect(); } catch (e) {}
-    return;
+    return false;
+  } catch (e) {
+    return false; // redirect / CORS -> belum login
   }
-  session = {
-    email: email,
-    name: payload.name || email.split("@")[0],
-    picture: payload.picture || "",
-  };
-  saveSession();
-  showApp();
+}
+
+/* Dipanggil saat window kembali fokus setelah tab login ditutup. */
+function onFocusCheck() {
+  checkAuth().then((ok) => { if (ok) showApp(); });
 }
 
 function logout() {
-  if (!isDemoMode() && window.google) { try { google.accounts.id.disableAutoSelect(); } catch (e) {} }
   store.remove("pipeline_session");
   session = null;
   location.reload();
