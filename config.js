@@ -20,29 +20,22 @@ const CONFIG = {
      Nama GH : Group Head
      Nama VP : Vice President / Sales VP                        */
   BD_OPTIONS: [
-    "Rico Dwi Octavianda",
-    "Budi Santoso",
-    "Siti Rahayu",
-    "Andi Pratama",
+    "Aliya",
+    "Kiki",
+    "Rere",
+    "Dendy",
+    "Dafina",
   ],
 
   GH_OPTIONS: [
     "Rico",
-    "Adi Nugroho",
-    "Rina Kartika",
+    "Zacky",
+    "Fathur",
   ],
 
   VP_OPTIONS: [
     "Odi",
-    "Hendra Wijaya",
-    "Maya Sari",
-  ],
-
-  PARTNER_OPTIONS: [
-    "Jatis Internal",
-    "PT. Mitra Edukasi",
-    "Partner LMS",
-    "Vendor Konten",
+    "Vica",
   ],
 
   /* Saran autocomplete untuk "Nama Universitas" (tetap bisa diketik bebas) */
