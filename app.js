@@ -163,19 +163,41 @@ function apiUrl(action) {
   const sep = CONFIG.SCRIPT_URL.indexOf("?") >= 0 ? "&" : "?";
   return CONFIG.SCRIPT_URL + sep + "action=" + encodeURIComponent(action);
 }
-async function apiGet(action) {
-  const r = await fetch(apiUrl(action), { method: "GET" });
-  return r.json();
+
+/* JSONP: muat Apps Script lewat <script> supaya cookie login Google ikut
+   terkirim. fetch() cross-origin tidak mengirim cookie, jadi tidak bisa
+   membaca sesi login. */
+function jsonp(url) {
+  return new Promise((resolve, reject) => {
+    const cb = "jp_" + Date.now() + "_" + Math.floor(Math.random() * 1e6);
+    const s = document.createElement("script");
+    window[cb] = (data) => { cleanup(); resolve(data); };
+    s.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + cb;
+    s.onerror = () => { cleanup(); reject(new Error("Gagal menghubungi server (belum login / koneksi)")); };
+    document.head.appendChild(s);
+    function cleanup() {
+      try { delete window[cb]; } catch (e) {}
+      if (s.parentNode) s.parentNode.removeChild(s);
+    }
+  });
 }
+
+function api(action, params) {
+  let url = apiUrl(action);
+  if (params) {
+    Object.keys(params).forEach((k) => { url += "&" + encodeURIComponent(k) + "=" + encodeURIComponent(params[k]); });
+  }
+  return jsonp(url);
+}
+
+async function apiGet(action) {
+  return api(action);
+}
+
 async function apiPost(payload) {
   const body = Object.assign({}, payload);
   if (session && session.email) body.user = session.email;
-  const r = await fetch(CONFIG.SCRIPT_URL, {
-    method: "POST",
-    headers: { "Content-Type": "text/plain;charset=UTF-8" },
-    body: JSON.stringify(body),
-  });
-  return r.json();
+  return api(payload.action, { payload: JSON.stringify(body) });
 }
 
 /* ---------------- init ---------------- */
@@ -231,12 +253,10 @@ function renderLogin() {
   }
 }
 
-/* Cek status login lewat Apps Script (?action=me). */
+/* Cek status login lewat Apps Script (?action=me) via JSONP. */
 async function checkAuth() {
   try {
-    const r = await fetch(apiUrl("me"), { method: "GET" });
-    if (!r.ok) return false;
-    const data = await r.json();
+    const data = await api("me");
     if (data.ok && data.email && String(data.email).toLowerCase().endsWith("@" + CONFIG.DOMAIN)) {
       session = { email: data.email, name: data.name || data.email.split("@")[0], picture: "" };
       saveSession();
@@ -244,7 +264,7 @@ async function checkAuth() {
     }
     return false;
   } catch (e) {
-    return false; // redirect / CORS -> belum login
+    return false; // belum login / koneksi
   }
 }
 
