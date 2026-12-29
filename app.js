@@ -560,4 +560,30 @@ function bindEvents() {
 
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
   window.addEventListener("resize", () => { if (session && $("#appShell").classList.contains("hidden") === false) renderList(pipelines.filter(() => true)); });
+
+  // Install PWA (Chrome/Android): pakai prompt bawaan Chrome
+  let deferredInstallPrompt = null;
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredInstallPrompt = e;
+    const b = document.getElementById("installBtn");
+    if (b) b.style.display = "";
+  });
+  const installBtn = document.getElementById("installBtn");
+  if (installBtn) {
+    installBtn.addEventListener("click", async () => {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt = null;
+        installBtn.style.display = "none";
+      } else {
+        showToast("Buka menu ⋮ Chrome → 'Install app' / 'Tambahkan ke layar utama'", "info");
+      }
+    });
+  }
+  // iOS: tidak ada beforeinstallprompt, tampilkan petunjuk manual
+  if (/iPhone|iPad|iPod/i.test(navigator.userAgent) && !window.matchMedia("(display-mode: standalone)").matches) {
+    const h = document.getElementById("installHint");
+    if (h) { h.style.display = ""; h.textContent = "iOS: buka di Safari → Share (kotak+panah) → Add to Home Screen"; }
+  }
 }
