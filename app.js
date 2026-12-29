@@ -37,7 +37,8 @@ const STAGE_COLORS = {
 
 /* Deteksi ponsel: paksa layout mobile walau viewport terbaca lebar
    (mis. iPhone dengan "Request Desktop Website"). */
-const IS_PHONE = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
+const IS_PHONE = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) ||
+  (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 500);
 
 /* ---------------- helpers ---------------- */
 const $ = (s) => document.querySelector(s);
