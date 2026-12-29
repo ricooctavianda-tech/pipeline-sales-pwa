@@ -10,7 +10,7 @@ const CONFIG = {
        - backend data (baca/tambah/update baris di Google Sheet), dan
        - lapisan login (Google menangani sign-in + gate domain @jatis.com).
      Kosongkan ("") untuk menjalankan DEMO MODE (data contoh, tanpa backend). */
-  SCRIPT_URL: "",
+  SCRIPT_URL: "https://script.google.com/a/macros/jatis.com/s/AKfycbyCrx6LqV1-86H67P2WnkFb9iKfKV4ExzCxCfHg3P1CC7vi-2p99QQ-VwP0jQuS19zYqg/exec",
 
   /* Domain email yang diizinkan login (harus @jatis.com) */
   DOMAIN: "jatis.com",
