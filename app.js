@@ -35,6 +35,10 @@ const STAGE_COLORS = {
   Live:      "#16a34a",
 };
 
+/* Deteksi ponsel: paksa layout mobile walau viewport terbaca lebar
+   (mis. iPhone dengan "Request Desktop Website"). */
+const IS_PHONE = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent);
+
 /* ---------------- helpers ---------------- */
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -204,6 +208,7 @@ async function apiPost(payload) {
 document.addEventListener("DOMContentLoaded", init);
 
 function init() {
+  document.body.classList.toggle("is-phone", IS_PHONE);
   loadSession();
   $("#univList").innerHTML = CONFIG.UNIVERSITAS_OPTIONS.map((u) => `<option value="${esc(u)}">`).join("");
   bindEvents();
@@ -390,7 +395,7 @@ function renderList(items) {
     if (b) b.onclick = () => openForm("add");
     return;
   }
-  const isDesktop = window.matchMedia("(min-width: 768px)").matches;
+  const isDesktop = !IS_PHONE && window.matchMedia("(min-width: 768px)").matches;
   container.innerHTML = isDesktop ? tableHTML(items) : cardsHTML(items);
 }
 
