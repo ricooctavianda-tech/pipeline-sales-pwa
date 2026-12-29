@@ -79,7 +79,7 @@ code { background: rgba(79,70,229,.1); color: var(--primary-dark); padding: 1px 
 .topbar-brand { display: flex; align-items: center; gap: 10px; flex: 1 1 auto; min-width: 0; }
 .topbar-brand img { border-radius: 7px; flex: 0 0 auto; }
 .topbar-brand > div { min-width: 0; }
-.topbar-title { font-weight: 700; font-size: .92rem; line-height: 1.25; overflow-wrap: anywhere; }
+.topbar-title { font-weight: 700; font-size: .95rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .topbar-sub { font-size: .74rem; opacity: .85; }
 .avatar {
   width: 38px; height: 38px; border-radius: 50%;
@@ -103,13 +103,10 @@ code { background: rgba(79,70,229,.1); color: var(--primary-dark); padding: 1px 
 /* summary chips */
 .summary {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
-  overflow-x: auto;
   padding: 4px 2px 8px;
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: none;
 }
-.summary::-webkit-scrollbar { display: none; }
 .chip {
   flex: 0 0 auto;
   border: 1px solid var(--border);
