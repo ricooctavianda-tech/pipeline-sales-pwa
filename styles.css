@@ -299,10 +299,10 @@ tbody tr:hover { background: #f8fafc; }
 
 /* ============ DESKTOP ============ */
 @media (min-width: 768px) {
-  .bottomnav { display: none; }
-  .content { padding-bottom: 32px; }
-  .nav-add { display: none; }
-  .toast { bottom: 32px; }
-  .topbar { justify-content: flex-start; }
-  .topbar .avatar { margin-left: auto; }
+  body:not(.is-phone) .bottomnav { display: none; }
+  body:not(.is-phone) .content { padding-bottom: 32px; }
+  body:not(.is-phone) .nav-add { display: none; }
+  body:not(.is-phone) .toast { bottom: 32px; }
+  body:not(.is-phone) .topbar { justify-content: flex-start; }
+  body:not(.is-phone) .topbar .avatar { margin-left: auto; }
 }
