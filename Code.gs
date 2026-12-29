@@ -28,10 +28,12 @@
    - Endpoint ?action=me mengembalikan email user (untuk frontend
      menentukan status login).
 
-   CATATAN CORS:
-   Web App Apps Script otomatis membalas dengan header Access-Control-Allow-Origin.
-   Frontend mengirim POST dengan Content-Type text/plain (bukan application/json)
-   agar tidak memicu preflight OPTIONS yang tidak didukung Apps Script.
+   CATATAN CORS & LOGIN CROSS-ORIGIN:
+   Frontend memanggil endpoint lewat JSONP (tag <script> + param `callback`)
+   supaya cookie login Google ikut terkirim. fetch() cross-origin TIDAK
+   mengirim cookie, sehingga tidak bisa membaca sesi login pengguna.
+   Karena itu SEMUA action (list/meta/me/add/update/delete) dilayani lewat
+   GET + JSONP; doPost tetap ada sebagai cadangan.
    ===================================================================== */
 
 var SHEET_NAME = "Pipeline";   // nama tab di spreadsheet
@@ -51,14 +53,39 @@ var EDITABLE_FIELDS = [
 
 /* ----------------------- entry point GET ----------------------- */
 function doGet(e) {
-  var action = (e && e.parameter && e.parameter.action) || "list";
+  var p = (e && e.parameter) || {};
+  var action = p.action || "list";
   if (action === "login") return loginPage();
-  return respond(function () {
-    if (action === "list") return listRows();
-    if (action === "meta") return { ok: true, domain: DOMAIN, headers: HEADERS };
-    if (action === "me")   return me();
-    return { ok: false, error: "Action tidak dikenal: " + action };
-  });
+  var callback = p.callback || p.prefix || "";
+  var result;
+  try {
+    if (action === "list") {
+      result = listRows();
+    } else if (action === "meta") {
+      result = { ok: true, domain: DOMAIN, headers: HEADERS };
+    } else if (action === "me") {
+      result = me();
+    } else if (action === "add" || action === "update" || action === "delete") {
+      var body = parsePayload(p);
+      var user = resolveUser(body, getSessionUser());
+      if (action === "add") result = addRow(body.values || {}, user);
+      else if (action === "update") result = updateRow(body, user);
+      else result = deleteRow(body, user);
+    } else {
+      result = { ok: false, error: "Action tidak dikenal: " + action };
+    }
+  } catch (err) {
+    result = { ok: false, error: String(err) };
+  }
+  var out = ContentService.createTextOutput();
+  if (callback) {
+    out.setMimeType(ContentService.MimeType.JAVASCRIPT);
+    out.setContent(callback + "(" + JSON.stringify(result) + ");");
+  } else {
+    out.setMimeType(ContentService.MimeType.JSON);
+    out.setContent(JSON.stringify(result));
+  }
+  return out;
 }
 
 /* ----------------------- entry point POST ---------------------- */
@@ -92,6 +119,14 @@ function parseBody(e) {
   if (!raw && e && e.parameter && e.parameter.payload) raw = e.parameter.payload;
   try { return JSON.parse(raw || "{}"); }
   catch (err) { return {}; }
+}
+
+/* Ambil body dari parameter GET (payload = JSON string). */
+function parsePayload(p) {
+  var body = {};
+  if (p && p.payload) { try { body = JSON.parse(p.payload); } catch (err) { body = {}; } }
+  if (p && p.id) body.id = p.id;
+  return body;
 }
 
 function isDomainAllowed(email) {
