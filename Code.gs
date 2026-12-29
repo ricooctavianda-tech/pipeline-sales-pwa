@@ -190,6 +190,11 @@ function me() {
 
 function loginPage() {
   var email = getSessionUser() || "";
+  // Sentuh spreadsheet di sini supaya izin akses spreadsheet ikut diminta
+  // saat login (untuk user baru). Pada akses top-level (buka tab login),
+  // Apps Script menampilkan layar "Authorization required" bila scope
+  // belum diizinkan user tersebut, lalu kembali ke halaman ini setelah Allow.
+  getSheet();
   var t = HtmlService.createTemplate(
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
