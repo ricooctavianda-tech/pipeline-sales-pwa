@@ -206,7 +206,7 @@ function loginPage() {
     '</div></body></html>'
   );
   t.email = email || "akun @jatis.com";
-  return t.evaluate().setTitle("Pipeline Sales — Login");
+  return t.evaluate().setTitle("PIPELINE SALES OLIMPIADE AI — Login");
 }
 
 /* ------------------------- actions ------------------------------ */
