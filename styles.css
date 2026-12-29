@@ -257,6 +257,7 @@ tbody tr:hover { background: #f8fafc; }
 }
 .profile-name { font-size: 1.1rem; font-weight: 700; }
 .profile-email { color: var(--muted); font-size: .86rem; margin-top: 2px; }
+.install-hint { color: var(--muted); font-size: .8rem; text-align: center; margin: 8px 0; }
 
 /* ============ BUTTONS ============ */
 .btn {
