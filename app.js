@@ -307,6 +307,8 @@ function renderUser() {
   $("#profileAvatar").textContent = initial;
   $("#profileName").textContent = name || "—";
   $("#profileEmail").textContent = session ? session.email : "";
+  const dbg = document.getElementById("profileDebug");
+  if (dbg) dbg.textContent = "Diagnosa: lebar " + window.innerWidth + "px · phone=" + (IS_PHONE ? "ya" : "tidak");
 }
 
 /* ---------------- data ---------------- */
