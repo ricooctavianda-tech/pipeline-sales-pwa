@@ -1,7 +1,7 @@
 {
-  "name": "Pipeline Sales — University Sector",
-  "short_name": "Pipeline Sales",
-  "description": "Update pipeline sales sektor universitas (Jatis)",
+  "name": "PIPELINE SALES OLIMPIADE AI",
+  "short_name": "Pipeline Sales AI",
+  "description": "Pipeline Sales Olimpiade AI — update pipeline sektor universitas (Jatis)"
   "id": "./",
   "start_url": "./index.html",
   "scope": "./",
