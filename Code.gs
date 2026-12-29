@@ -55,7 +55,7 @@ var EDITABLE_FIELDS = [
 function doGet(e) {
   var p = (e && e.parameter) || {};
   var action = p.action || "list";
-  if (action === "login") return loginPage();
+  if (action === "login") return loginPage(p.redirect);
   var callback = p.callback || p.prefix || "";
   var result;
   try {
@@ -188,24 +188,34 @@ function me() {
   return { ok: true, email: email, name: email.split("@")[0], domain: DOMAIN };
 }
 
-function loginPage() {
+function loginPage(redirect) {
   var email = getSessionUser() || "";
   // Sentuh spreadsheet di sini supaya izin akses spreadsheet ikut diminta
   // saat login (untuk user baru). Pada akses top-level (buka tab login),
   // Apps Script menampilkan layar "Authorization required" bila scope
   // belum diizinkan user tersebut, lalu kembali ke halaman ini setelah Allow.
   getSheet();
+  // Sanitasi URL redirect (hanya http/https, tanpa kutip/spasi/<>).
+  var safe = String(redirect || "");
+  if (!/^https?:\/\/[^\s"<>']+$/.test(safe)) safe = "";
   var t = HtmlService.createTemplate(
     '<!DOCTYPE html><html><head><meta charset="utf-8">' +
+    '<? if (redirect) { ?><meta http-equiv="refresh" content="1.5; url=<?!= redirect ?>"><? } ?>' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<style>body{font-family:-apple-system,Segoe UI,Roboto,sans-serif;background:#4f46e5;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;text-align:center}.box{background:rgba(255,255,255,.12);padding:32px 28px;border-radius:18px}</style>' +
     '</head><body><div class="box">' +
     '<h2 style="margin:0 0 8px">&#10004; Login berhasil</h2>' +
     '<p style="margin:0 0 16px;opacity:.9">Login sebagai <b><?= email ?></b></p>' +
+    '<? if (redirect) { ?>' +
+    '<p style="margin:0;opacity:.9">Kembali ke aplikasi…</p>' +
+    '<p style="margin:12px 0 0"><a href="<?!= redirect ?>" style="color:#fff;font-weight:600;text-decoration:underline">Klik di sini kalau tidak kembali otomatis</a></p>' +
+    '<? } else { ?>' +
     '<p style="margin:0;opacity:.8;font-size:14px">Tutup tab ini lalu kembali ke aplikasi.</p>' +
+    '<? } ?>' +
     '</div></body></html>'
   );
   t.email = email || "akun @jatis.com";
+  t.redirect = safe;
   return t.evaluate().setTitle("PIPELINE SALES OLIMPIADE AI — Login");
 }
 
