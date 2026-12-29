@@ -247,8 +247,9 @@ function renderLogin() {
       '<button class="btn btn-primary btn-block" id="appLoginBtn">Masuk dengan akun @' + esc(CONFIG.DOMAIN) + "</button>" +
       '<p class="hint">Login dibuka lewat Google (hanya akun @' + esc(CONFIG.DOMAIN) + "). Tutup tab login lalu kembali ke aplikasi.</p>";
     $("#appLoginBtn").onclick = () => {
-      window.open(apiUrl("login"), "_blank");
-      window.addEventListener("focus", onFocusCheck, { once: true });
+      // Login di jendela yang sama; setelah berhasil Apps Script otomatis
+      // mengalihkan kembali ke app (param redirect) -> langsung dashboard.
+      location.href = apiUrl("login") + "&redirect=" + encodeURIComponent(location.origin + location.pathname);
     };
   }
 }
