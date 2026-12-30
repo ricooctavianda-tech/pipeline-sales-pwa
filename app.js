@@ -41,6 +41,9 @@ const IS_PHONE = /iPhone|iPod|Android.*Mobile|Windows Phone|iPad/i.test(navigato
   (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
   (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 500);
 
+const IS_IOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+
 /* ---------------- helpers ---------------- */
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => Array.from(document.querySelectorAll(s));
@@ -243,6 +246,13 @@ async function startApp() {
 function registerSW() {
   if (!("serviceWorker" in navigator)) return;
   if (location.protocol !== "https:" && location.hostname !== "localhost" && location.hostname !== "127.0.0.1") return;
+  // iOS: service worker yang mengontrol navigasi memicu bug viewport 980px
+  // di Safari (meta viewport width=device-width diabaikan). Jangan daftarkan
+  // SW di iOS, dan bersihkan registrasi lama supaya tidak lagi mengontrol halaman.
+  if (IS_IOS) {
+    navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
+    return;
+  }
   navigator.serviceWorker.register("./sw.js").catch(() => {});
 }
 
