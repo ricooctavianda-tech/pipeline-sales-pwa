@@ -3,7 +3,7 @@
    dengan fallback ke cache (offline). Request ke Apps Script /exec
    TIDAK di-cache (selalu lewat jaringan). */
 
-const CACHE = "pipeline-sales-v3";
+const CACHE = "pipeline-sales-v4";
 
 const ASSETS = [
   "./",
