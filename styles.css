@@ -115,6 +115,11 @@ code { background: rgba(124,58,237,.1); color: var(--primary-dark); padding: 1px
   border-bottom: 1px solid #fed7aa;
   padding: 9px 16px; font-size: .82rem;
 }
+.desktop-hint {
+  background: #fef2f5; color: #be123c;
+  border-bottom: 1px solid #fecdd3;
+  padding: 11px 16px; font-size: .82rem; line-height: 1.5;
+}
 
 /* ============ CONTENT ============ */
 .content { padding: 16px 14px calc(120px + var(--safe-bottom)); max-width: 1080px; margin: 0 auto; }
