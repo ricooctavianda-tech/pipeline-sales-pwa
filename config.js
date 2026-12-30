@@ -24,7 +24,7 @@ const CONFIG = {
     "Kiki",
     "Rere",
     "Dendy",
-    "Dafina",
+    "Defina",
   ],
 
   GH_OPTIONS: [
