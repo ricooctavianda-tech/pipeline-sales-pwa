@@ -8,7 +8,7 @@
 /* ---------------- state ---------------- */
 let session = null;             // { email, name, picture }
 let pipelines = [];             // data mentah dari backend / demo
-let state = { q: "", stage: "", bd: "" };
+let state = { q: "", stage: "", bd: "", gh: "" };
 let editingId = null;           // ID yang sedang diedit (null = tambah baru)
 
 /* ---------------- metadata field ---------------- */
@@ -348,6 +348,7 @@ async function loadPipelines() {
 function renderDashboard() {
   renderSummary();
   populateBdFilter();
+  populateGhFilter();
   applyFilters();
 }
 
@@ -356,12 +357,30 @@ function renderSummary() {
   CONFIG.STAGES.forEach((s) => { counts[s] = 0; });
   pipelines.forEach((p) => { if (counts[p.Stage] != null) counts[p.Stage]++; });
   const total = pipelines.length;
+  const live = counts["Live"] || 0;
   const active = state.stage;
-  let html = `<button class="chip chip-total ${!active ? "active" : ""}" data-stage="">Semua <b>${total}</b></button>`;
+
+  const hero =
+    '<div class="hero-card">' +
+      '<div class="hero-glow"></div>' +
+      '<div class="hero-info">' +
+        '<div class="hero-label">Total Pipeline</div>' +
+        '<div class="hero-count">' + total + '</div>' +
+        '<div class="hero-sub">University Sector · Olimpiade AI</div>' +
+      '</div>' +
+      '<div class="hero-stats">' +
+        '<div class="hero-stat"><span class="hero-stat-num">' + live + '</span><span class="hero-stat-lbl">Live</span></div>' +
+        '<div class="hero-stat"><span class="hero-stat-num">' + (total - live) + '</span><span class="hero-stat-lbl">Pipeline</span></div>' +
+      '</div>' +
+    '</div>';
+
+  let chips = '<div class="stage-chips"><button class="chip chip-total ' + (!active ? "active" : "") + '" data-stage="">Semua <b>' + total + '</b></button>';
   CONFIG.STAGES.forEach((s) => {
-    html += `<button class="chip chip-stage ${active === s ? "active" : ""}" data-stage="${esc(s)}"><span class="dot" style="background:${STAGE_COLORS[s]}"></span>${esc(s)} <b>${counts[s]}</b></button>`;
+    chips += '<button class="chip chip-stage ' + (active === s ? "active" : "") + '" data-stage="' + esc(s) + '"><span class="dot" style="background:' + STAGE_COLORS[s] + '"></span>' + esc(s) + ' <b>' + counts[s] + '</b></button>';
   });
-  $("#summary").innerHTML = html;
+  chips += '</div>';
+
+  $("#summary").innerHTML = hero + chips;
 }
 
 function populateBdFilter() {
@@ -374,16 +393,27 @@ function populateBdFilter() {
   sel.value = current;
 }
 
+function populateGhFilter() {
+  const ghSet = new Set(pipelines.map((p) => p["Nama GH"]).filter(Boolean));
+  const sel = $("#ghFilter");
+  const current = sel.value;
+  sel.innerHTML =
+    '<option value="">Semua GH</option>' +
+    Array.from(ghSet).sort().map((g) => `<option value="${esc(g)}">${esc(g)}</option>`).join("");
+  sel.value = current;
+}
+
 function applyFilters() {
   const q = state.q.toLowerCase().trim();
-  const keys = ["Nama Universitas", "Nama BD", "Client PIC", "Nama GH", "Nama VP"];
+  const keys = ["Nama Universitas", "Nama BD", "Client PIC", "Mitra", "Nama GH", "Nama VP"];
   const filtered = pipelines.filter((p) => {
     const okQ = !q || keys.some((k) => String(p[k] || "").toLowerCase().includes(q));
     const okStage = !state.stage || p.Stage === state.stage;
     const okBD = !state.bd || p["Nama BD"] === state.bd;
-    return okQ && okStage && okBD;
+    const okGH = !state.gh || p["Nama GH"] === state.gh;
+    return okQ && okStage && okBD && okGH;
   });
-  $("#resultCount").textContent = filtered.length + " pipeline";
+  $("#resultCount").textContent = filtered.length + " dari " + pipelines.length + " pipeline";
   renderList(filtered);
 }
 
@@ -403,21 +433,23 @@ function renderList(items) {
 }
 
 function stageBadge(stage) {
-  const c = STAGE_COLORS[stage] || "#64748b";
-  return `<span class="badge" style="background:${c}1a;color:${c};border-color:${c}55">${esc(stage || "—")}</span>`;
+  const c = STAGE_COLORS[stage] || "#a1a1aa";
+  return `<span class="badge" style="background:${c}"><span class="badge-dot"></span>${esc(stage || "—")}</span>`;
 }
 
 function cardsHTML(items) {
-  return items.map((p) => `
-    <article class="card" data-id="${esc(p.ID)}">
+  return items.map((p, i) => {
+    const stage = STAGE_COLORS[p.Stage] || "#a1a1aa";
+    return `
+    <article class="card" data-id="${esc(p.ID)}" style="--stage:${stage}; --i:${i}">
       <div class="card-top">
         <div class="card-title">${esc(p["Nama Universitas"] || "—")}</div>
         ${stageBadge(p.Stage)}
       </div>
       <div class="card-meta">
-        <span>BD: ${esc(p["Nama BD"] || "—")}</span>
-        <span>GH: ${esc(p["Nama GH"] || "—")}</span>
-        <span>VP: ${esc(p["Nama VP"] || "—")}</span>
+        <span class="meta-pill"><b>BD</b> ${esc(p["Nama BD"] || "—")}</span>
+        <span class="meta-pill"><b>GH</b> ${esc(p["Nama GH"] || "—")}</span>
+        <span class="meta-pill"><b>VP</b> ${esc(p["Nama VP"] || "—")}</span>
       </div>
       <div class="card-grid">
         <div><label>Mitra</label><span>${esc(p.Mitra || "—")}</span></div>
@@ -427,10 +459,11 @@ function cardsHTML(items) {
       </div>
       ${p["Next Step"] ? `<div class="card-next"><label>Next Step</label><p>${esc(short(p["Next Step"], 160))}</p></div>` : ""}
       <div class="card-foot">
-        <span class="updated">${esc(p["Updated By"] || "")}${p["Updated At"] ? " · " + fmtDate(p["Updated At"]) : ""}</span>
+        <span class="updated"><span class="updated-dot"></span>${esc(p["Updated By"] || "—")}${p["Updated At"] ? " · " + fmtDate(p["Updated At"]) : ""}</span>
         <button class="btn btn-mini btn-primary" data-action="edit" data-id="${esc(p.ID)}">Edit</button>
       </div>
-    </article>`).join("");
+    </article>`;
+  }).join("");
 }
 
 function tableHTML(items) {
@@ -531,11 +564,13 @@ function handleDelete() {
 /* ---------------- sheets ---------------- */
 function openProfile() { renderUser(); $("#profileSheet").classList.add("open"); }
 function closeSheets() { $$(".sheet").forEach((s) => s.classList.remove("open")); }
+function setActiveNav(id) { $$(".nav-btn").forEach((b) => b.classList.toggle("active", b.id === id)); }
 
 /* ---------------- events ---------------- */
 function bindEvents() {
   $("#searchInput").addEventListener("input", (e) => { state.q = e.target.value; applyFilters(); });
   $("#bdFilter").addEventListener("change", (e) => { state.bd = e.target.value; applyFilters(); });
+  $("#ghFilter").addEventListener("change", (e) => { state.gh = e.target.value; applyFilters(); });
 
   $("#summary").addEventListener("click", (e) => {
     const chip = e.target.closest(".chip");
@@ -554,9 +589,10 @@ function bindEvents() {
     if (row) openForm("edit", row);
   });
 
-  $("#navDashboard").addEventListener("click", () => { closeSheets(); loadPipelines(); });
+  $("#navDashboard").addEventListener("click", () => { closeSheets(); setActiveNav("navDashboard"); loadPipelines(); });
   $("#navAdd").addEventListener("click", () => openForm("add"));
-  $("#navProfile").addEventListener("click", openProfile);
+  $("#addBtn").addEventListener("click", () => openForm("add"));
+  $("#navProfile").addEventListener("click", () => { setActiveNav("navProfile"); openProfile(); });
   $("#avatarBtn").addEventListener("click", openProfile);
 
   $("#formClose").addEventListener("click", closeForm);
