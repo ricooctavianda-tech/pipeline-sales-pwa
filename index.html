@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#4f46e5">
+  <meta name="theme-color" content="#7c3aed">
   <meta name="description" content="Pipeline Sales Olimpiade AI — update pipeline sektor universitas (Jatis)">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,10 +18,12 @@
 
   <!-- ============ LOGIN ============ -->
   <div id="loginScreen" class="login hidden">
+    <div class="login-blob login-blob-a"></div>
+    <div class="login-blob login-blob-b"></div>
     <div class="login-card">
-      <img class="login-logo" src="icons/icon-192.png" alt="logo" width="72" height="72">
-      <h1>PIPELINE SALES OLIMPIADE AI</h1>
-      <p class="login-sub">University Sector</p>
+      <div class="login-logo-ring"><img class="login-logo" src="icons/icon-192.png" alt="logo" width="76" height="76"></div>
+      <h1>Pipeline Sales<br>Olimpiade AI</h1>
+      <p class="login-sub">University Sector · Update Pipeline</p>
       <div id="loginAction"></div>
       <p class="login-note">Login dengan akun Google <b>@jatis.com</b></p>
     </div>
@@ -31,9 +33,9 @@
   <div id="appShell" class="shell hidden">
     <header class="topbar">
       <div class="topbar-brand">
-        <img src="icons/icon-192.png" alt="" width="30" height="30">
+        <img src="icons/icon-192.png" alt="" width="32" height="32">
         <div>
-          <div class="topbar-title">PIPELINE SALES OLIMPIADE AI</div>
+          <div class="topbar-title">Pipeline Sales Olimpiade AI</div>
           <div class="topbar-sub">University Sector</div>
         </div>
       </div>
@@ -48,27 +50,40 @@
       <section id="summary" class="summary"></section>
 
       <section class="toolbar">
-        <div class="search-box">
-          <span class="search-icon">🔍</span>
-          <input id="searchInput" type="search" placeholder="Cari universitas / BD / PIC…" autocomplete="off">
+        <div class="toolbar-head">
+          <div class="toolbar-heading">
+            <h2 class="toolbar-title">Pipeline</h2>
+            <span id="resultCount" class="result-count"></span>
+          </div>
+          <button id="addBtn" class="btn btn-primary btn-add" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Tambah Pipeline
+          </button>
         </div>
-        <select id="bdFilter" class="select">
-          <option value="">Semua BD</option>
-        </select>
+        <div class="search-box">
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="searchInput" type="search" placeholder="Cari universitas, BD, PIC, mitra…" autocomplete="off">
+        </div>
+        <div class="filter-row">
+          <select id="bdFilter" class="select"><option value="">Semua BD</option></select>
+          <select id="ghFilter" class="select"><option value="">Semua GH</option></select>
+        </div>
       </section>
-
-      <div class="list-meta"><span id="resultCount"></span></div>
 
       <section id="listContainer" class="list"></section>
     </main>
 
     <nav class="bottomnav">
-      <button id="navDashboard" class="nav-btn">
-        <span class="nav-ico">📋</span><span class="nav-txt">Pipeline</span>
+      <button id="navDashboard" class="nav-btn active">
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+        <span class="nav-txt">Pipeline</span>
       </button>
-      <button id="navAdd" class="nav-add" aria-label="Tambah Pipeline"><span>＋</span></button>
+      <button id="navAdd" class="nav-add" aria-label="Tambah Pipeline">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+      </button>
       <button id="navProfile" class="nav-btn">
-        <span class="nav-ico">👤</span><span class="nav-txt">Profil</span>
+        <svg class="nav-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+        <span class="nav-txt">Profil</span>
       </button>
     </nav>
   </div>
@@ -76,9 +91,13 @@
   <!-- ============ FORM SHEET ============ -->
   <div id="formSheet" class="sheet">
     <div class="sheet-head">
-      <button type="button" class="ghost" id="formClose" aria-label="Tutup">✕</button>
+      <button type="button" class="ghost" id="formClose" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
       <h2 id="formTitle">Tambah Pipeline</h2>
-      <button type="button" class="ghost" id="formDelete" style="display:none" aria-label="Hapus">🗑</button>
+      <button type="button" class="ghost" id="formDelete" style="display:none" aria-label="Hapus">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+      </button>
     </div>
     <form id="pipelineForm" class="sheet-body" novalidate>
       <div id="formBody" class="form-grid"></div>
@@ -91,7 +110,9 @@
   <!-- ============ PROFILE SHEET ============ -->
   <div id="profileSheet" class="sheet">
     <div class="sheet-head">
-      <button type="button" class="ghost" id="profileClose" aria-label="Tutup">✕</button>
+      <button type="button" class="ghost" id="profileClose" aria-label="Tutup">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+      </button>
       <h2>Profil</h2>
       <span></span>
     </div>
