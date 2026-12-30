@@ -36,9 +36,10 @@ const STAGE_COLORS = {
 };
 
 /* Deteksi ponsel: paksa layout mobile walau viewport terbaca lebar
-   (mis. iPhone dengan "Request Desktop Website"). */
-const IS_PHONE = /iPhone|iPod|Android.*Mobile/i.test(navigator.userAgent) ||
-  (navigator.maxTouchPoints > 1 && Math.min(screen.width, screen.height) <= 500);
+   (mis. iPhone dengan "Request Desktop Website" -> innerWidth 980px). */
+const IS_PHONE = /iPhone|iPod|Android.*Mobile|Windows Phone|iPad/i.test(navigator.userAgent) ||
+  (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1) ||
+  (navigator.maxTouchPoints > 0 && Math.min(screen.width, screen.height) <= 500);
 
 /* ---------------- helpers ---------------- */
 const $ = (s) => document.querySelector(s);
@@ -84,6 +85,16 @@ function showToast(msg, type) {
   toastTimer = setTimeout(() => { t.className = "toast"; }, 3200);
 }
 function showLoading(on) { $("#loadingOverlay").classList.toggle("show", on); }
+
+/* Deteksi viewport "desktop" (980px) di perangkat layar kecil — tanda
+   Safari dalam mode "Request Desktop Website". Tampilkan banner bantuan. */
+function checkViewportHint() {
+  const el = document.getElementById("desktopHint");
+  if (!el) return;
+  const phoneScreen = Math.min(screen.width, screen.height) <= 600;
+  const wideViewport = window.innerWidth >= 900;
+  el.classList.toggle("hidden", !(phoneScreen && wideViewport));
+}
 
 /* ---------------- session ---------------- */
 function loadSession() {
@@ -214,6 +225,7 @@ function init() {
   $("#univList").innerHTML = CONFIG.UNIVERSITAS_OPTIONS.map((u) => `<option value="${esc(u)}">`).join("");
   bindEvents();
   registerSW();
+  checkViewportHint();
   startApp();
 }
 
@@ -292,6 +304,7 @@ function showApp() {
   $("#appShell").classList.remove("hidden");
   $("#demoBanner").classList.toggle("hidden", isConfigured());
   renderUser();
+  checkViewportHint();
   loadPipelines();
 }
 
@@ -308,7 +321,7 @@ function renderUser() {
   $("#profileName").textContent = name || "—";
   $("#profileEmail").textContent = session ? session.email : "";
   const dbg = document.getElementById("profileDebug");
-  if (dbg) dbg.textContent = "Diagnosa: lebar " + window.innerWidth + "px · phone=" + (IS_PHONE ? "ya" : "tidak");
+  if (dbg) dbg.textContent = "Diagnosa: viewport " + window.innerWidth + "px · screen " + screen.width + "x" + screen.height + " · phone=" + (IS_PHONE ? "ya" : "tidak");
 }
 
 /* ---------------- data ---------------- */
@@ -603,7 +616,7 @@ function bindEvents() {
   $("#logoutBtn").addEventListener("click", logout);
 
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheets(); });
-  window.addEventListener("resize", () => { if (session && $("#appShell").classList.contains("hidden") === false) renderList(pipelines.filter(() => true)); });
+  window.addEventListener("resize", () => { checkViewportHint(); if (session && $("#appShell").classList.contains("hidden") === false) renderList(pipelines.filter(() => true)); });
 
   // Install PWA (Chrome/Android): pakai prompt bawaan Chrome
   let deferredInstallPrompt = null;
