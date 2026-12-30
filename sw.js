@@ -3,7 +3,7 @@
    dengan fallback ke cache (offline). Request ke Apps Script /exec
    TIDAK di-cache (selalu lewat jaringan). */
 
-const CACHE = "pipeline-sales-v4";
+const CACHE = "pipeline-sales-v5";
 
 const ASSETS = [
   "./",
@@ -41,6 +41,11 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
+
+  // JANGAN mengontrol navigasi (request halaman utama). Ini memicu bug
+  // viewport 980px di iOS Safari (meta width=device-width diabaikan).
+  // Halaman selalu diambil langsung dari jaringan.
+  if (req.mode === "navigate") return;
 
   const url = new URL(req.url);
   // Jangan cache endpoint Apps Script
